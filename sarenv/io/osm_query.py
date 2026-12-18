@@ -1,6 +1,12 @@
 # sarenv/io/osm_query.py
+import math
+import os
+import subprocess
+import time
 from pathlib import Path
+import geopandas as gpd
 import osmnx as ox
+from osmnx._errors import InsufficientResponseError
 import shapely
 from geojson import Feature, FeatureCollection, dump # Ensure geojson is in requirements
 
@@ -9,6 +15,45 @@ from ..utils.logging_setup import get_logger
 from ..core.geometries import GeoPolygon # Assuming GeoPolygon is defined in core.geometries
 
 log = get_logger()
+
+# Local OSM extract (e.g. https://download.geofabrik.de/europe/italy/nord-est-latest.osm.pbf).
+# If the file exists it is used instead of Overpass. Needs the `osmium` command line tool.
+OSM_PBF = Path(os.environ.get("SARENV_OSM_PBF", "osm_data/nord-est-latest.osm.pbf"))
+
+
+def local_extract(bounds):
+    """Clips the PBF to bounds as OSM XML, cached on disk. Call it once before parallel queries (no lock)."""
+    minx, miny = math.floor(bounds[0] * 100) / 100, math.floor(bounds[1] * 100) / 100
+    maxx, maxy = math.ceil(bounds[2] * 100) / 100, math.ceil(bounds[3] * 100) / 100
+    cache = OSM_PBF.parent / "cache" / f"{minx}_{miny}_{maxx}_{maxy}.osm"
+    if not cache.exists():
+        log.info("Clipping %s to %s (one time)...", OSM_PBF, (minx, miny, maxx, maxy))
+        cache.parent.mkdir(exist_ok=True)
+        subprocess.run(["osmium", "extract", "-s", "smart", "-b", f"{minx},{miny},{maxx},{maxy}",
+                        str(OSM_PBF), "-o", str(cache) + ".tmp", "-f", "osm", "--overwrite"], check=True)
+        os.replace(str(cache) + ".tmp", cache)
+    return cache
+
+
+def _query_local(polygon, tags):
+    """Same result as ox.features_from_polygon, read from the local extract by the same osmnx parser."""
+    try:
+        return ox.features_from_xml(local_extract(polygon.bounds), polygon=polygon, tags=tags)
+    except InsufficientResponseError:  # no feature matches the tags
+        return gpd.GeoDataFrame()
+
+
+def _query_overpass(polygon, tags):
+    """Overpass query. overpass-api.de often refuses connections when at capacity: retry with backoff."""
+    for attempt in range(5):
+        try:
+            return ox.features_from_polygon(polygon, tags=tags)
+        except Exception as e:
+            log.warning("OSM query failed (attempt %d/5): %s", attempt + 1, str(e))
+            if attempt < 4:
+                time.sleep(10 * 2**attempt)  # 10, 20, 40, 80 s
+    return None
+
 
 def query_features(area_geopolygon: GeoPolygon, tags_to_query: dict) -> dict | None:
     """
@@ -35,12 +80,12 @@ def query_features(area_geopolygon: GeoPolygon, tags_to_query: dict) -> dict | N
         raise ValueError("Query area must be in WGS84 (EPSG:4326) CRS.")
 
 
-    try:
-        # ox.features_from_polygon expects the polygon geometry itself
-        raw_osm_geometries_gdf = ox.features_from_polygon(area_geopolygon.get_geometry(), tags=tags_to_query)
-    except Exception as e:
-        log.warning("An error occurred while querying features from OSM: %s", str(e))
-        return None
+    if OSM_PBF.exists():
+        raw_osm_geometries_gdf = _query_local(area_geopolygon.get_geometry(), tags_to_query)
+    else:
+        raw_osm_geometries_gdf = _query_overpass(area_geopolygon.get_geometry(), tags_to_query)
+        if raw_osm_geometries_gdf is None:
+            return None
 
     if raw_osm_geometries_gdf.empty:
         log.info("No features found from OSM for tags: %s", str(tags_to_query))

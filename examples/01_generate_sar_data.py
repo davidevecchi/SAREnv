@@ -153,7 +153,7 @@ def run_export_example():
     data_gen = DataGenerator()
     
     # 2. Define a center point and an output directory for the dataset.
-    initial_planning_point = 10.289470, 55.145921
+    initial_planning_point = 11.150, 46.066  # University of Trento, Povo (lon, lat), approximate
     output_dir = "sarenv_dataset"
 
     # 3. Run the main export function.

@@ -1,3 +1,56 @@
+# SAREnv in terrario
+
+This folder is our fork of [namurproject/SAREnv](https://github.com/namurproject/SAREnv) (upstream commit `0f2d344`).
+[sar-foot](../sar-foot/README.md) uses it for two things:
+
+- the datasets (`sarenv_dataset/<n>/`: `features.geojson`, `heatmap.npy`);
+- Koester's hiker tables (`sarenv.utils.lost_person_behavior`: `FEATURE_PROBABILITIES`, `get_environment_radius`).
+
+The upstream README follows below this section.
+
+## Install
+
+From the repo root, in the terrario virtual environment:
+
+```bash
+pip install -r SAREnv/requirements.txt   # the pyproject declares no dependencies
+pip install -e SAREnv
+```
+
+Or install everything with `pip install -r requirements.txt` at the repo root.
+
+The datasets are Git LFS files (`*.geojson`, about 2 GB in all). Install `git-lfs` and run `git lfs pull` before you
+use them.
+
+## Our changes
+
+| File | Change |
+|---|---|
+| `sarenv/io/osm_query.py` | A local OSM extract in place of Overpass: if `osm_data/nord-est-latest.osm.pbf` exists (or the file in `SARENV_OSM_PBF`), the queries read a clip of it (`osmium extract`, cached in `osm_data/cache/`). Overpass queries retry 5 times with backoff (10–80 s). |
+| `sarenv/core/generation.py` | Builds the local clip once before the parallel queries; 4 workers at most. The master dataset uses the "large" radius, not "xlarge". A fix for an empty feature table (`astype(float)`). |
+| `sarenv/utils/plot.py` | The plots hide the "xlarge" circle and save PNGs. New `save_inset_features`: the "medium" circle of the features as one PNG. |
+| `examples/01–03` | The example point is Povo (University of Trento, 11.150, 46.066). Smaller sizes. |
+| `.gitignore` | `osm_data/` (the extract is large). |
+
+## Local OSM extract
+
+Overpass refuses SAREnv's parallel queries in practice. For a stable run in Trentino-Alto Adige:
+
+1. Download `nord-est-latest.osm.pbf` from Geofabrik (Italy → Nord-Est) into `SAREnv/osm_data/`.
+2. Install `osmium-tool`.
+3. Make a dataset: `cd sar-foot && python scripts/make_dataset.py <name> <lon> <lat>`. It writes
+   `SAREnv/sarenv_dataset/<name>/`.
+
+## Datasets that we use
+
+| Dataset | Place | Use |
+|---|---|---|
+| 21 | Val Gardena, Alto Adige (11.63 E, 46.53 N) | the Alto Adige benchmark |
+| 16, 20, 23 | Switzerland, Austria, Switzerland | the other Alpine benchmarks |
+| `povo` | Povo, Trento (11.150, 46.065) | made by us with `make_dataset.py` |
+
+---
+
 # SAREnv: UAV Search and Rescue Dataset and Evaluation Framework
 
 [![Python](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)

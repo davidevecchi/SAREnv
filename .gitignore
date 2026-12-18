@@ -130,3 +130,11 @@ venv.bak/
 .mypy_cache/
 .dmypy.json
 dmypy.json
+# Local OSM extract (large)
+osm_data/
+# Plot outputs of the examples (written to the folder they run from)
+/features_*.png
+/heatmap_*.png
+# Example 01's dataset (written to sarenv_dataset/ itself); the named datasets are subfolders
+/sarenv_dataset/features.geojson
+/sarenv_dataset/heatmap.npy

@@ -859,7 +859,7 @@ def visualize_heatmap(item: SARDatasetItem, plot_basemap: bool = True, plot_inse
     colors = ["blue", "orange", "red", "green"]
     labels = ["Small", "Medium", "Large", "Extra Large"]
     # Plot main radius circles with zorder=2 so they are on top of connector lines
-    for idx, r in enumerate(radii):
+    for idx, r in enumerate(radii[:3]):  # extra large circle hidden
         circle = center_point_proj.buffer(r * 1000).iloc[0]
         color = colors[idx % len(colors)]
         gpd.GeoSeries([circle], crs=data_crs).boundary.plot(
@@ -928,6 +928,7 @@ def visualize_heatmap(item: SARDatasetItem, plot_basemap: bool = True, plot_inse
     ax.set_ylabel("Northing (km)", fontsize=18)
     plt.tight_layout(rect=[0, 0, 0.85, 1])
     plt.savefig(f"heatmap_{item.size}_magnified.pdf", bbox_inches='tight')
+    plt.savefig(f"heatmap_{item.size}_magnified.png", bbox_inches="tight", dpi=150)
     if plot_show:
         plt.show()
 
@@ -984,7 +985,7 @@ def visualize_features(item: SARDatasetItem, plot_basemap: bool = False, plot_in
     colors = ["blue", "orange", "red", "green"]
     labels = ["Small", "Medium", "Large", "Extra Large"]
     # Set zorder for rings to 2 to be on top of features
-    for idx, r in enumerate(radii):
+    for idx, r in enumerate(radii[:3]):  # extra large circle hidden
         circle = center_point_proj.buffer(r * 1000).iloc[0]
         color = colors[idx % len(colors)]
         gpd.GeoSeries([circle], crs=data_crs).boundary.plot(
@@ -1079,5 +1080,29 @@ def visualize_features(item: SARDatasetItem, plot_basemap: bool = False, plot_in
 
     plt.tight_layout(rect=[0, 0, 0.85, 1])
     plt.savefig(f"features_{item.size}_circular_magnified_final.pdf", bbox_inches='tight')
+    plt.savefig(f"features_{item.size}_circular_magnified_final.png", bbox_inches="tight", dpi=150)
     if plot_show:
         plt.show()
+
+def save_inset_features(item: SARDatasetItem):
+    """Saves only the circular "medium" radius view of the features as one PNG (no lost persons, no axes)."""
+    radii = get_environment_radius(item.environment_type, item.environment_climate)
+    data_crs = get_utm_epsg(item.center_point[0], item.center_point[1])
+    center = gpd.GeoSeries([Point(item.center_point)], crs="EPSG:4326").to_crs(data_crs).iloc[0]
+    r = radii[1] * 1000  # medium
+    features = gpd.clip(item.features.to_crs(data_crs), Point(center.x, center.y).buffer(r))
+
+    fig, ax = plt.subplots(figsize=(10, 10))
+    for feature_type, data in features.groupby("feature_type"):
+        data.plot(ax=ax, color=FEATURE_COLOR_MAP.get(feature_type, DEFAULT_COLOR), alpha=0.7)
+    for radius, color in zip(radii[:2], ["blue", "orange"]):
+        gpd.GeoSeries([center.buffer(radius * 1000)], crs=data_crs).boundary.plot(
+            ax=ax, edgecolor=color, linestyle="--", linewidth=2)
+    ax.set_xlim(center.x - r, center.x + r)
+    ax.set_ylim(center.y - r, center.y + r)
+    ax.set_axis_off()
+    ax.set_clip_path(Circle((0.5, 0.5), 0.5, transform=ax.transAxes))
+    output_file = f"features_{item.size}_inset.png"
+    fig.savefig(output_file, bbox_inches="tight", dpi=150, facecolor="white")
+    plt.close(fig)
+    log.info(f"Saved {output_file}")

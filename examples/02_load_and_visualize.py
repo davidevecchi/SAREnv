@@ -4,6 +4,7 @@ from sarenv import (
     visualize_heatmap,
     visualize_features,
 )
+from sarenv.utils.plot import save_inset_features
 
 log = get_logger()
 
@@ -14,8 +15,8 @@ def run_loading_example():
     """
     log.info("--- Starting Single Dataset Loading and Visualization Example ---")
 
-    dataset_dir = "sarenv_dataset/19"
-    size_to_load = "xlarge"
+    dataset_dir = "sarenv_dataset"
+    size_to_load = "large"
 
     try:
         loader = DatasetLoader(dataset_directory=dataset_dir)
@@ -25,6 +26,7 @@ def run_loading_example():
         if item:
             # INSERT YOUR CODE HERE OR USE THE PROVIDED FUNCTIONS
             visualize_heatmap(item, plot_basemap=False, plot_inset=True)
+            save_inset_features(item)
             visualize_features(item, plot_basemap=False, plot_inset=True, num_lost_persons=300)
         else:
             log.error(f"Could not load the specified size: '{size_to_load}'")

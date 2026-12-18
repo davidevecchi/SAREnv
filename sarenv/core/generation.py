@@ -16,7 +16,7 @@ from skimage.draw import (
     polygon as ski_polygon,
 )
 
-from ..io.osm_query import query_features
+from ..io.osm_query import OSM_PBF, local_extract, query_features
 from ..utils import (
     logging_setup,
 )
@@ -332,7 +332,9 @@ class Environment:
         query_polygon_wgs84 = GeoPolygon(self.polygon.geometry, crs=self.polygon.crs)
         query_polygon_wgs84.set_crs("EPSG:4326")  # Ensure the query polygon is in WGS84
 
-        with concurrent.futures.ProcessPoolExecutor() as executor:
+        if OSM_PBF.exists():
+            local_extract(query_polygon_wgs84.get_geometry().bounds)  # built once here: the workers only read it
+        with concurrent.futures.ProcessPoolExecutor(max_workers=4) as executor:  # few workers: each loads the OSM extract
             # Prepare arguments for each process
             tasks = [
                 (item, query_polygon_wgs84, self.projected_crs)
@@ -696,7 +698,7 @@ class DataGenerator:
         meter_per_bin: int = 30,
     ):
         """
-        Generates and exports a single, large 'master' dataset for the 'xlarge' radius.
+        Generates and exports a single, large 'master' dataset for the 'large' radius.
         This master dataset contains all features and the full heatmap, which can be
         dynamically clipped later by the DynamicDatasetLoader.
 
@@ -708,12 +710,12 @@ class DataGenerator:
         log.info(f"--- Starting master dataset export to '{output_directory}' ---")
         os.makedirs(output_directory, exist_ok=True)
 
-        # 1. Generate the single, largest environment ('xlarge')
+        # 1. Generate the single, largest environment ('large')
         log.info(
-            "--- Generating master environment for the largest radius ('xlarge') ---"
+            "--- Generating master environment for the largest radius ('large') ---"
         )
         master_env = self.generate_environment(
-            center_point, "xlarge", environment_climate, environment_type, meter_per_bin
+            center_point, "large", environment_climate, environment_type, meter_per_bin
         )
         if not master_env:
             log.error("Failed to generate the master environment. Aborting export.")
@@ -842,7 +844,8 @@ class DataGenerator:
         area_influence = master_features_gdf["area"] * master_features_gdf["feature_type"].map(FEATURE_PROBABILITIES)
         
         # Combine by multiplying the area influence by the distance probability
-        combined_probability = area_influence * distance_prob
+        # astype: on an empty gdf, apply() returns geometry dtype, which cannot be multiplied
+        combined_probability = area_influence.astype(float) * distance_prob.astype(float)
 
         # Normalize the final combined probability so it all sums to 1
         total_prob_sum = combined_probability.sum()
@@ -863,7 +866,7 @@ class DataGenerator:
         geojson_dict["center_point"] = center_point
         geojson_dict["meter_per_bin"] = meter_per_bin
         geojson_dict["radius_km"] = get_environment_radius_by_size(
-            environment_type, environment_climate, "xlarge"
+            environment_type, environment_climate, "large"
         )
         geojson_dict["bounds"] = [
             master_env.minx,
@@ -1043,7 +1046,8 @@ class DataGenerator:
             area_influence = master_features_gdf["area"] * master_features_gdf["feature_type"].map(FEATURE_PROBABILITIES)
             
             # Combine by multiplying the area influence by the distance probability
-            combined_probability = area_influence * distance_prob
+            # astype: on an empty gdf, apply() returns geometry dtype, which cannot be multiplied
+            combined_probability = area_influence.astype(float) * distance_prob.astype(float)
 
             # Normalize the final combined probability so it all sums to 1
             total_prob_sum = combined_probability.sum()

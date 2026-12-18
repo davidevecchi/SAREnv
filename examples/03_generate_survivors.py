@@ -17,7 +17,7 @@ if __name__ == "__main__":
     log.info("--- Starting lost_person Location Generation Example ---")
 
     dataset_dir = "sarenv_dataset/16"
-    size_to_load = "xlarge"
+    size_to_load = "large"
     num_locations = 100
 
     try:
