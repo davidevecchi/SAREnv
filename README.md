@@ -1,6 +1,7 @@
 # SAREnv in terrario
 
-This folder is our fork of [namurproject/SAREnv](https://github.com/namurproject/SAREnv) (upstream commit `0f2d344`).
+This folder is our fork of [namurproject/SAREnv](https://github.com/namurproject/SAREnv) (upstream commit `0f2d344`),
+branch `terrario`. terrario has it as a git submodule.
 [sar-foot](../sar-foot/README.md) uses it for two things:
 
 - the datasets (`sarenv_dataset/<n>/`: `features.geojson`, `heatmap.npy`);
