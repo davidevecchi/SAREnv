@@ -132,6 +132,8 @@ venv.bak/
 dmypy.json
 # Local OSM extract (large)
 osm_data/
+# sar-foot outputs
+out/
 # Plot outputs of the examples (written to the folder they run from)
 /features_*.png
 /heatmap_*.png

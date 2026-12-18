@@ -27,11 +27,23 @@ use them.
 
 | File | Change |
 |---|---|
-| `sarenv/io/osm_query.py` | A local OSM extract in place of Overpass: if `osm_data/nord-est-latest.osm.pbf` exists (or the file in `SARENV_OSM_PBF`), the queries read a clip of it (`osmium extract`, cached in `osm_data/cache/`). Overpass queries retry 5 times with backoff (10–80 s). |
-| `sarenv/core/generation.py` | Builds the local clip once before the parallel queries; 4 workers at most. The master dataset uses the "large" radius, not "xlarge". A fix for an empty feature table (`astype(float)`). |
+| `sarenv/io/osm_query.py` | A local OSM extract in place of Overpass: if `osm_data/nord-est-latest.osm.pbf` exists (or the file in `SARENV_OSM_PBF`), the queries read a clip of it (`osmium extract`, cached in `osm_data/cache/`). Overpass queries retry 5 times with backoff (10–80 s). With the extract, no matching feature gives an empty table (upstream: `None` from the failed query); the result is the same, no features. |
+| `sarenv/core/generation.py` | Builds the local clip once before the parallel queries; 4 workers at most. The master dataset uses the "large" radius, not "xlarge" (see below). A fix for an empty feature table (`astype(float)`). |
 | `sarenv/utils/plot.py` | The plots hide the "xlarge" circle and save PNGs. New `save_inset_features`: the "medium" circle of the features as one PNG. |
-| `examples/01–03` | The example point is Povo (University of Trento, 11.150, 46.066). Smaller sizes. |
-| `.gitignore` | `osm_data/` (the extract is large). |
+| `examples/01–03` | The example point is Povo (University of Trento, 11.150, 46.066). Sizes up to "large". Example 02 loads example 01's dataset (`sarenv_dataset/`, not `19`) and also calls `save_inset_features`. |
+| `.gitignore` | `osm_data/` (the extract is large), `out/` (sar-foot's outputs), the PNGs of the examples, and the dataset that example 01 writes into `sarenv_dataset/`. |
+
+### Only "large"
+
+We use the circles up to "large" (Koester's 75 % distance) only, by choice: our datasets have no "xlarge" (95 %),
+and sar-foot's `--size` stops at `large`. The "large" circle is a tenth of the "xlarge" area (temperate mountains:
+105.7 km² against 1052.1 km²).
+
+- Our datasets (`povo`, `chegul`) cannot load the size `xlarge`.
+- Their heatmaps are normalised over the "large" circle, not the "xlarge" one. Thus the raw sum of a smaller size
+  is higher than in a dataset that upstream made (Chegul "medium": 0.437). sar-foot normalises every heatmap, so its
+  results do not change. Raw sums and probabilities of detection from our datasets cannot be compared with upstream's
+  datasets (16, 20, 21, 23) or with the paper.
 
 ## Local OSM extract
 
@@ -49,6 +61,7 @@ Overpass refuses SAREnv's parallel queries in practice. For a stable run in Tren
 | 21 | Val Gardena, Alto Adige (11.63 E, 46.53 N) | the Alto Adige benchmark |
 | 16, 20, 23 | Switzerland, Austria, Switzerland | the other Alpine benchmarks |
 | `povo` | Povo, Trento (11.150, 46.065) | made by us with `make_dataset.py` |
+| `chegul` | Chegul peak, Trento (11.1861, 46.0501) | made by us (`make_dataset.py chegul 11.1861 46.0501`); the default dataset of `sarfoot.poa` |
 
 ---
 
