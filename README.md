@@ -9,19 +9,49 @@ branch `terrario`. terrario has it as a git submodule.
 
 The upstream README follows below this section.
 
-## Install
+## Download and install
 
-From the repo root, in the terrario virtual environment:
+### 1. Download
+
+SAREnv comes with terrario as a git submodule. The datasets are Git LFS files (`features.geojson`). Thus install
+`git-lfs` **before** you clone:
+
+```bash
+sudo dnf install git-lfs          # Debian/Ubuntu: sudo apt install git-lfs
+git lfs install                   # once per user
+git clone --recurse-submodules https://github.com/davidevecchi/terrario.git
+```
+
+`.lfsconfig` limits the download to the datasets that sar-foot uses: 16, 20, 21, 23, `povo` and `chegul` (about
+250 MB, not 2.7 GB for all 60).
+
+| Situation | Command (from the terrario root) |
+|---|---|
+| You cloned without `--recurse-submodules` (`SAREnv/` is empty) | `git submodule update --init` |
+| You cloned before you installed git-lfs | `git lfs install && cd SAREnv && git lfs pull` |
+| You need another dataset, for example 7 | `cd SAREnv && git lfs pull --include "sarenv_dataset/7/*"` |
+| You need all 60 datasets (2.7 GB) | `cd SAREnv && git lfs pull --include "*" --exclude ""` |
+| A new SAREnv commit came with `git pull` | `git submodule update` |
+
+Check a dataset: `cd SAREnv && git lfs ls-files | grep "/21/"`. A `*` after the id means the file is on disk. A `-`
+means that only the LFS pointer (about 130 bytes) is there, and SAREnv cannot read it.
+
+Without Git LFS, upstream gives all its datasets in one archive (the Nextcloud link in the upstream README below).
+Our datasets `povo` and `chegul` are only in this fork.
+
+### 2. Install
+
+From the terrario root, in the terrario virtual environment:
 
 ```bash
 pip install -r SAREnv/requirements.txt   # the pyproject declares no dependencies
 pip install -e SAREnv
+python -c "import sarenv"                # check
 ```
 
-Or install everything with `pip install -r requirements.txt` at the repo root.
+Or install everything with `pip install -r requirements.txt` at the terrario root.
 
-The datasets are Git LFS files (`*.geojson`, about 2 GB in all). Install `git-lfs` and run `git lfs pull` before you
-use them.
+To make a new dataset, refer to [Local OSM extract](#local-osm-extract).
 
 ## Our changes
 

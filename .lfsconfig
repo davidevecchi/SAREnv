@@ -1,0 +1,4 @@
+[lfs]
+	# Download only the datasets that sar-foot uses (about 250 MB, not 2.7 GB).
+	# Another dataset: git lfs pull --include "sarenv_dataset/7/*". All: git lfs pull --include "*" --exclude ""
+	fetchinclude = sarenv_dataset/16/*,sarenv_dataset/20/*,sarenv_dataset/21/*,sarenv_dataset/23/*,sarenv_dataset/povo/*,sarenv_dataset/chegul/*
