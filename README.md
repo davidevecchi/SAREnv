@@ -22,8 +22,8 @@ git lfs install                   # once per user
 git clone --recurse-submodules https://github.com/davidevecchi/terrario.git
 ```
 
-`.lfsconfig` limits the download to the datasets that sar-foot uses: 16, 20, 21, 23, `povo` and `chegul` (about
-250 MB, not 2.7 GB for all 60).
+`.lfsconfig` limits the download to the datasets that sar-foot uses: 16, 17, 20, 21, 23, 25, 27, 46, 47, 51, 56, `povo` and `chegul` (about
+550 MB, not 2.7 GB for all 60).
 
 | Situation | Command (from the terrario root) |
 |---|---|
@@ -90,6 +90,9 @@ Overpass refuses SAREnv's parallel queries in practice. For a stable run in Tren
 |---|---|---|
 | 21 | Val Gardena, Alto Adige (11.63 E, 46.53 N) | the Alto Adige benchmark |
 | 16, 20, 23 | Switzerland, Austria, Switzerland | the other Alpine benchmarks |
+| 17 | French Alps, near Albertville (6.42 E, 45.70 N) | a test area: the methods were not chosen on it |
+| 25, 27 | Carpathians (Romania), north-west Scotland | the same |
+| 46, 47, 51, 56 | Sierra Nevada and Sierra de Cazorla (Spain), south-west Sardinia, Aspromonte (Calabria) | the same, with Koester's dry climate |
 | `povo` | Povo, Trento (11.150, 46.065) | made by us with `make_dataset.py` |
 | `chegul` | Chegul peak, Trento (11.1861, 46.0501) | made by us (`make_dataset.py chegul 11.1861 46.0501`); the default dataset of `sarfoot.poa` |
 
